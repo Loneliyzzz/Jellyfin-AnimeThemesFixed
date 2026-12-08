@@ -47,9 +47,11 @@ jobs:
           dotnet-version: "10.0.x"
 
       - name: Build
+        # Analyzer warnings stay warnings here (the csproj makes them errors for local builds):
+        # the runner's SDK can be newer than the local one and bring new analyzer rules.
         run: |
           dotnet publish "$PROJECT/$PROJECT.csproj" -c Release -o out \
-            -p:AssemblyVersion="$V" -p:FileVersion="$V" -p:Version="$V"
+            -p:AssemblyVersion="$V" -p:FileVersion="$V" -p:Version="$V" -p:TreatWarningsAsErrors=false
           # The plugin plus the libraries it needs (Polly). Jellyfin's own assemblies are kept
           # out of the publish output by the csproj.
           mkdir pkg
