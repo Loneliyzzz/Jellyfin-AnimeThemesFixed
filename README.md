@@ -23,12 +23,12 @@ Also make sure to enable theme music / videos in your display settings.
    (both share the same assembly name). Your settings carry over.
 2. Dashboard -> Plugins -> Repositories (Catalog -> gear icon) -> add:
    - Name: `AnimeThemes (GraphQL)`
-   - URL: `https://raw.githubusercontent.com/Loneliyzzz/Jellyfin-AnimeThemes/main/manifest.json`
+   - URL: `https://raw.githubusercontent.com/Loneliyzzz/Jellyfin-AnimeThemesFixed/main/manifest.json`
 3. Catalog -> AnimeThemes (GraphQL) -> Install, then restart Jellyfin.
 
 ### Manually
 
-Download the zip from the [latest release](https://github.com/Loneliyzzz/Jellyfin-AnimeThemes/releases)
+Download the zip from the [latest release](https://github.com/Loneliyzzz/Jellyfin-AnimeThemesFixed/releases)
 and extract every DLL in it into a new folder under your Jellyfin `plugins/` directory
 [as described here](https://jellyfin.org/docs/general/server/plugins/), then restart.
 
