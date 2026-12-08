@@ -1,0 +1,84 @@
+name: Release
+
+# Run it from Actions -> Release, or push a tag like v1.0.0.0.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Plugin version, four parts (e.g. 1.0.0.0)"
+        required: true
+      changelog:
+        description: "Changelog text shown in Jellyfin"
+        required: false
+        default: "Release"
+  push:
+    tags:
+      - "v*.*.*.*"
+
+permissions:
+  contents: write
+
+env:
+  PROJECT: Jellyfin.Plugin.AnimeThemes
+  TARGET_ABI: "12.0.0.0"
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Version
+        run: |
+          if [ "${{ github.event_name }}" = "push" ]; then
+            V="${GITHUB_REF_NAME#v}"
+            CL="$(git log -1 --format=%s "${GITHUB_REF_NAME}" 2>/dev/null || echo Release)"
+          else
+            V="${{ inputs.version }}"
+            CL="${{ inputs.changelog }}"
+          fi
+          echo "V=$V" >> "$GITHUB_ENV"
+          { echo "CHANGELOG<<EOF"; echo "$CL"; echo "EOF"; } >> "$GITHUB_ENV"
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Build
+        run: |
+          dotnet publish "$PROJECT/$PROJECT.csproj" -c Release -o out \
+            -p:AssemblyVersion="$V" -p:FileVersion="$V" -p:Version="$V"
+          # The plugin plus the libraries it needs (Polly). Jellyfin's own assemblies are kept
+          # out of the publish output by the csproj.
+          mkdir pkg
+          cp "out/$PROJECT.dll" out/Polly*.dll pkg/
+          ZIP="animethemes-graphql_${V}.zip"
+          (cd pkg && zip "../$ZIP" *.dll)
+          echo "ZIP=$ZIP" >> "$GITHUB_ENV"
+          echo "MD5=$(md5sum "$ZIP" | cut -d' ' -f1 | tr a-f A-F)" >> "$GITHUB_ENV"
+
+      - name: Create GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ env.V }}
+          name: v${{ env.V }}
+          body: ${{ env.CHANGELOG }}
+          target_commitish: main
+          files: ${{ env.ZIP }}
+
+      - name: Update manifest.json
+        run: |
+          URL="https://github.com/${{ github.repository }}/releases/download/v${V}/${ZIP}"
+          TS="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          jq --arg v "$V" --arg cl "$CHANGELOG" --arg abi "$TARGET_ABI" \
+             --arg url "$URL" --arg md5 "$MD5" --arg ts "$TS" \
+             '.[0].versions = ([{version:$v, changelog:$cl, targetAbi:$abi, sourceUrl:$url, checksum:$md5, timestamp:$ts}]
+                               + [.[0].versions[] | select(.version != $v)])' \
+             manifest.json > manifest.tmp && mv manifest.tmp manifest.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add manifest.json
+          git commit -m "Add v${V} to manifest"
+          git push origin main

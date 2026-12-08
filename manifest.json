@@ -1,0 +1,11 @@
+[
+  {
+    "guid": "1a9afdbf-9dd7-446c-ad65-128e43c65b3f",
+    "name": "AnimeThemes (GraphQL)",
+    "description": "Fetches anime themes (OPs and EDs) from animethemes.moe as theme songs and videos, using the AnimeThemes GraphQL API (the old JSON:API was retired and returns 503). Matches shows by AniDB ID, so the AniDB plugin is required.",
+    "overview": "Anime OPs and EDs from animethemes.moe as theme music and videos (GraphQL API)",
+    "owner": "Loneliyzzz",
+    "category": "Metadata",
+    "versions": []
+  }
+]
